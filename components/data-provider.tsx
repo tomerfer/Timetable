@@ -61,7 +61,6 @@ const DataContext = createContext<DataContextType | undefined>(undefined)
 const EMPTY: AllData = { teachers: [], halls: [], grades: [], hours: [], bookings: [], dayNotes: [], hallClosures: [] }
 
 const SAVE_ERROR = "השמירה נכשלה. בדקו את החיבור לאינטרנט ונסו שוב."
-const HALL_FULL = "המתקן כבר מלא בשעה הזו (2 קבוצות). בחרו מתקן אחר."
 const VACATION = "אין לימודים ביום הזה לפי לוח החופשות של משרד החינוך, לא ניתן לשבץ."
 
 const sortHours = (hours: LessonHour[]) => [...hours].sort((a, b) => a.start.localeCompare(b.start))
@@ -107,7 +106,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       }
       if (result && typeof result === "object" && "error" in result && result.error) {
         setData(before)
-        toast.error(result.error === "hall_full" ? HALL_FULL : result.error === "vacation" ? VACATION : SAVE_ERROR)
+        toast.error(result.error === "vacation" ? VACATION : SAVE_ERROR)
         // Someone else may have just taken the place: refresh so the screen shows it.
         reload()
         throw new Error(String(result.error))

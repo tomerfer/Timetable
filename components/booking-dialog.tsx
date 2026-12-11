@@ -73,9 +73,9 @@ export function BookingDialog({ open, onClose, date, hourId, existingBooking, de
     [halls, date, hour, bookings, hallClosures, existingBooking?.id],
   )
 
-  const selectedStatus = hallOptions.find((o) => o.hall.id === hallId)?.status.kind
-  // Moving into a hall that already has two groups is blocked (keeping an old over-full booking as it is is allowed).
-  const hallBlocked = selectedStatus === "full" && hallId !== existingBooking?.hallId
+  const selected = hallOptions.find((o) => o.hall.id === hallId)?.status
+  const selectedStatus = selected?.kind
+  const sharedWith = selected?.kind === "shared" ? selected.bookings.length : 0
 
   const teacherName = (id: string) => teachers.find((t) => t.id === id)?.name ?? "מורה אחר"
   const teacherClash = teacherId
@@ -93,7 +93,7 @@ export function BookingDialog({ open, onClose, date, hourId, existingBooking, de
 
   const save = async () => {
     setTriedSave(true)
-    if (!teacherId || !gradeId || hallBlocked) return
+    if (!teacherId || !gradeId) return
     setSaving(true)
     const data = { date, hourId, teacherId, gradeId, groupType, hallId, lessonContent: lessonContent.trim() }
     try {
@@ -238,8 +238,7 @@ export function BookingDialog({ open, onClose, date, hourId, existingBooking, de
                 {hallOptions.map(({ hall, status }) => {
                   const selected = hallId === hall.id
                   const closed = status.kind === "closed"
-                  const full = status.kind === "full"
-                  const disabled = locked || ((closed || full) && !selected)
+                  const disabled = locked || (closed && !selected)
                   return (
                     <button
                       key={hall.id}
@@ -252,7 +251,7 @@ export function BookingDialog({ open, onClose, date, hourId, existingBooking, de
                         "relative flex min-h-[64px] flex-col items-start justify-center rounded-2xl border-2 px-3.5 py-2 text-start transition duration-200",
                         selected ? "border-primary bg-accent shadow-[0_8px_20px_-12px_var(--brand-glow)]" : "border-border/70 bg-card hover:border-primary/40 hover:shadow-soft",
                         disabled && !selected && "cursor-not-allowed opacity-55 hover:border-border",
-                        (closed || full) && "bg-muted",
+                        closed && "bg-muted",
                       )}
                     >
                       <span className="pe-5 text-sm font-semibold leading-tight">{hall.name}</span>
@@ -261,7 +260,7 @@ export function BookingDialog({ open, onClose, date, hourId, existingBooking, de
                           "mt-0.5 flex items-center gap-1 text-xs",
                           status.kind === "free" && "text-success",
                           status.kind === "shared" && "text-accent-foreground",
-                          (status.kind === "closed" || status.kind === "full") && "text-destructive",
+                          status.kind === "closed" && "text-destructive",
                         )}
                       >
                         {status.kind === "free" && "פנוי"}
@@ -269,12 +268,6 @@ export function BookingDialog({ open, onClose, date, hourId, existingBooking, de
                           <>
                             <Users className="size-3 shrink-0" />
                             <span className="truncate">משותף · {status.bookings.map((b) => teacherName(b.teacherId)).join(", ")}</span>
-                          </>
-                        )}
-                        {status.kind === "full" && (
-                          <>
-                            <Ban className="size-3 shrink-0" />
-                            <span className="truncate">מלא · 2 קבוצות</span>
                           </>
                         )}
                         {status.kind === "closed" && (
@@ -295,12 +288,7 @@ export function BookingDialog({ open, onClose, date, hourId, existingBooking, de
               </div>
               {selectedStatus === "shared" && (
                 <Notice tone="info" className="mt-2">
-                  המתקן יהיה משותף לשתי קבוצות בשעה הזו. זה המקסימום, קבוצה שלישית לא תוכל להשתבץ.
-                </Notice>
-              )}
-              {selectedStatus === "full" && (
-                <Notice tone="danger" className="mt-2">
-                  כבר יש 2 קבוצות במתקן הזה בשעה הזו. בחרו מתקן אחר.
+                  {sharedWith === 1 ? "המתקן יהיה משותף עם קבוצה נוספת בשעה הזו." : `המתקן יהיה משותף עם עוד ${sharedWith} קבוצות בשעה הזו.`}
                 </Notice>
               )}
               {hallOptions.find((o) => o.hall.id === hallId)?.status.kind === "closed" && (
@@ -335,7 +323,7 @@ export function BookingDialog({ open, onClose, date, hourId, existingBooking, de
               <Button variant="outline" size="lg" onClick={onClose} className="flex-1 sm:flex-none" disabled={saving}>
                 ביטול
               </Button>
-              <Button size="lg" onClick={save} className="flex-1 sm:min-w-36 sm:flex-none" disabled={saving || hallBlocked}>
+              <Button size="lg" onClick={save} className="flex-1 sm:min-w-36 sm:flex-none" disabled={saving}>
                 {saving ? "שומר…" : existingBooking ? "שמירת שינויים" : "שיבוץ"}
               </Button>
             </div>

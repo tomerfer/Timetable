@@ -45,7 +45,6 @@ import type { Booking, LessonHour } from "@/lib/types"
 import type { TeacherColor } from "@/lib/schedule"
 import {
   findClosure,
-  HALL_CAPACITY,
   hallChangesLocked,
   initialWeekStart,
   israelNow,
@@ -161,18 +160,17 @@ export default function SchedulePage() {
     }
     return counts
   }, [weekBookings])
-  const sharedOf = (b: Booking) => !!b.hallId && (hallCounts.get(`${b.date}|${b.hourId}|${b.hallId}`) ?? 0) > 1
+  /** How many other groups use the same facility in the same lesson (no limit on how many). */
+  const sharedOf = (b: Booking) => (b.hallId ? Math.max(0, (hallCounts.get(`${b.date}|${b.hourId}|${b.hallId}`) ?? 0) - 1) : 0)
 
   const issueOf = useMemo(() => {
-    const counts = hallCounts
     return (b: Booking): BookingIssue => {
       if (!b.hallId) return "noHall"
       const hour = hourById.get(b.hourId)
       if (hour && findClosure(hallClosures, b.hallId, b.date, hour)) return "closed"
-      if ((counts.get(`${b.date}|${b.hourId}|${b.hallId}`) ?? 0) > HALL_CAPACITY) return "doubleBooked"
       return null
     }
-  }, [hallCounts, hallClosures, hourById])
+  }, [hallClosures, hourById])
 
   const visible = useMemo(
     () =>
@@ -805,7 +803,7 @@ function MobileHourRow({
   names: { teacher: (id: string) => string; grade: (id: string) => string; hall: (id: string) => string }
   issueOf: (b: Booking) => BookingIssue
   colorOf: (teacherId: string) => TeacherColor
-  sharedOf: (b: Booking) => boolean
+  sharedOf: (b: Booking) => number
   onAdd: (date: string, hourId: string) => void
   onEdit: (b: Booking) => void
 }) {

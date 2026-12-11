@@ -218,39 +218,11 @@ export async function removeLessonHourAction(id: string) {
 // ---------- Bookings ----------
 
 /** Result of a booking save. Errors are returned (not thrown) so the app can show the real reason. */
-export type SaveResult = { error?: "hall_full" | "vacation" }
-
-const HALL_CAPACITY = 2
-
-/**
- * Two groups may share a hall in the same lesson, a third may not. Checked on the server too,
- * so two teachers saving at the same moment cannot both get the last place.
- * A booking that keeps the hall it already had is never blocked.
- */
-async function hallIsFull(booking: Booking): Promise<boolean> {
-  if (!booking.hallId) return false
-  if (useDevStore()) {
-    const all = devStore().bookings
-    if (all.find((b) => b.id === booking.id)?.hallId === booking.hallId) return false
-    const others = all.filter(
-      (b) => b.id !== booking.id && b.date === booking.date && b.hourId === booking.hourId && b.hallId === booking.hallId,
-    )
-    return others.length >= HALL_CAPACITY
-  }
-  const sql = getSql()
-  const current = await sql`SELECT hall_id FROM bookings WHERE id = ${booking.id}`
-  if (current[0]?.hall_id === booking.hallId) return false
-  const others = await sql`
-    SELECT COUNT(*)::int AS count FROM bookings
-    WHERE date = ${booking.date} AND hour_id = ${booking.hourId} AND hall_id = ${booking.hallId} AND id <> ${booking.id}
-  `
-  return (others[0]?.count ?? 0) >= HALL_CAPACITY
-}
+export type SaveResult = { error?: "vacation" }
 
 export async function addBookingAction(booking: Booking): Promise<SaveResult> {
   // No new bookings on official school holidays (lib/school-calendar.ts).
   if (vacationOn(booking.date)) return { error: "vacation" }
-  if (await hallIsFull(booking)) return { error: "hall_full" }
   if (useDevStore()) {
     devStore().bookings.push({ ...booking })
     return {}
@@ -274,7 +246,6 @@ export async function addBookingsAction(bookings: Booking[]) {
 }
 
 export async function updateBookingAction(booking: Booking): Promise<SaveResult> {
-  if (await hallIsFull(booking)) return { error: "hall_full" }
   if (useDevStore()) {
     const row = devStore().bookings.find((b) => b.id === booking.id)
     if (row) Object.assign(row, booking)

@@ -6,7 +6,7 @@ import { GROUP_TYPES } from "@/lib/types"
 import type { TeacherColor } from "@/lib/schedule"
 import { cn } from "@/lib/utils"
 
-export type BookingIssue = "noHall" | "doubleBooked" | "closed" | null
+export type BookingIssue = "noHall" | "closed" | null
 
 type Props = {
   booking: Booking
@@ -15,9 +15,14 @@ type Props = {
   hallName: string
   issue: BookingIssue
   color: TeacherColor
-  /** Another group uses the same hall in this lesson. */
-  shared?: boolean
+  /** How many other groups use the same hall in this lesson. */
+  shared?: number
   onClick: () => void
+}
+
+/** "חולק את האולם עם קבוצה נוספת" / "... עם עוד 2 קבוצות" */
+export function sharedText(others: number) {
+  return others <= 1 ? "חולק את האולם עם קבוצה נוספת" : `חולק את האולם עם עוד ${others} קבוצות`
 }
 
 export function initials(name: string) {
@@ -72,10 +77,10 @@ export function BookingCard({ booking, teacherName, gradeName, hallName, issue, 
           "relative mt-2 inline-flex max-w-full items-center gap-1 rounded-lg px-1.5 py-0.5 text-[11px] font-semibold",
           issue === null && "bg-muted/80 text-foreground/75",
           issue === "noHall" && "bg-warning-soft text-warning-foreground ring-1 ring-warning/50",
-          (issue === "doubleBooked" || issue === "closed") && "bg-destructive/10 text-destructive ring-1 ring-destructive/25",
+          issue === "closed" && "bg-destructive/10 text-destructive ring-1 ring-destructive/25",
         )}
       >
-        {issue === "noHall" || issue === "doubleBooked" ? (
+        {issue === "noHall" ? (
           <AlertTriangle className="size-3 shrink-0" />
         ) : issue === "closed" ? (
           <Ban className="size-3 shrink-0" />
@@ -84,15 +89,14 @@ export function BookingCard({ booking, teacherName, gradeName, hallName, issue, 
         )}
         <span className="truncate">
           {issue === "noHall" ? "צריך לבחור מתקן" : hallName}
-          {issue === "doubleBooked" && " · יותר מ-2 קבוצות"}
           {issue === "closed" && " · סגור"}
         </span>
       </div>
 
-      {shared && issue === null && (
+      {!!shared && issue === null && (
         <div className="relative mt-1 flex items-center gap-1 text-[11px] font-semibold text-accent-foreground">
           <Users className="size-3 shrink-0" />
-          <span className="truncate">חולק את האולם עם קבוצה נוספת</span>
+          <span className="truncate">{sharedText(shared)}</span>
         </div>
       )}
 

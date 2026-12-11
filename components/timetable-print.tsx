@@ -6,6 +6,7 @@ import type { Booking, DayNote, LessonHour } from "@/lib/types"
 import { GROUP_TYPES } from "@/lib/types"
 import { DAY_NAMES, type TeacherColor, toISODate } from "@/lib/schedule"
 import { calendarFor, vacationOn } from "@/lib/school-calendar"
+import { sharedText } from "@/components/booking-card"
 
 /** teacher / hall: a page each. all: one overview page of every teacher and facility. */
 export type PrintMode = "teacher" | "hall" | "all"
@@ -63,7 +64,7 @@ function SharedPill({ text }: { text: string }) {
   )
 }
 
-function TeacherLesson({ b, lookup, color, shared }: { b: Booking; lookup: PrintLookup; color: TeacherColor; shared: boolean }) {
+function TeacherLesson({ b, lookup, color, shared }: { b: Booking; lookup: PrintLookup; color: TeacherColor; shared: number }) {
   const group = groupOf(b)
   return (
     <div className="flex h-full flex-col justify-center gap-[2px] text-center">
@@ -79,9 +80,9 @@ function TeacherLesson({ b, lookup, color, shared }: { b: Booking; lookup: Print
       ) : (
         <div className="mx-auto rounded-full bg-rose-100 px-2 text-[11px] font-bold text-rose-800">מתקן לא נבחר</div>
       )}
-      {shared && (
+      {shared > 0 && (
         <div>
-          <SharedPill text="חולק את האולם עם קבוצה נוספת" />
+          <SharedPill text={sharedText(shared)} />
         </div>
       )}
       {b.lessonContent && <div className="truncate text-[11px] italic text-slate-600">{b.lessonContent}</div>}
@@ -305,7 +306,7 @@ function Page({ entity, props }: { entity: { id: string; name: string }; props: 
                         b={b}
                         lookup={lookup}
                         color={c}
-                        shared={!!b.hallId && week.some((o) => o.id !== b.id && o.date === b.date && o.hourId === b.hourId && o.hallId === b.hallId)}
+                        shared={b.hallId ? week.filter((o) => o.id !== b.id && o.date === b.date && o.hourId === b.hourId && o.hallId === b.hallId).length : 0}
                       />
                     ))}
                   </div>
